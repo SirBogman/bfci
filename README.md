@@ -21,8 +21,8 @@ tape cell:
 ```
 sh tests/test-tape-bounds.sh
 ```
-On this branch it is expected to fail with a sanitizer report until the tape
-allocation is corrected.
+If the interpreter accesses beyond its allocated tape, AddressSanitizer reports
+the invalid access and the test fails.
 
 ## Usage
 As a compiler:
