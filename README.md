@@ -1,25 +1,34 @@
 # bfci
-A simple, small, moderately optimizing compiling interpreter for the [brainfuck](https://esolangs.org/wiki/Brainfuck) programming language, targeting Linux x86-64.
+A simple, small, moderately optimizing compiling interpreter for the [brainfuck](https://esolangs.org/wiki/Brainfuck) programming language, targeting Linux x86-64 and AArch64.
 
 ## Build and test
 
-The compiler emits Linux x86-64 executables. Build and run its tests in a Linux
-AMD64 container (on Apple Silicon, Docker Desktop runs this platform using
-emulation):
+The compiler emits executables for the architecture on which it is running by
+default. Select another Linux output architecture with `--target-arch` (only
+available with `-o`):
 
 ```
-docker build --platform linux/amd64 --target test -t bfci:test .
+bfci -o program --target-arch aarch64 program.bf
 ```
 
-The multi-stage Dockerfile also provides a small runtime image:
+`-x` always executes native machine code in the running process. Test both
+backends in Linux containers:
 
 ```
-docker build --platform linux/amd64 --target runtime -t bfci:amd64 .
+docker build --platform linux/amd64 --target test -t bfci:test-amd64 .
+docker build --platform linux/arm64 --target test -t bfci:test-arm64 .
 ```
 
-For development inside a Linux AMD64 environment, `make` builds the compiler
-and `make test` checks interpreter, in-memory execution, and generated
-executables against the same behavior cases.
+On Apple Silicon, the ARM64 container runs natively and the AMD64 container
+uses emulation. The multi-stage Dockerfile also provides a small runtime image:
+
+```
+docker build --platform linux/arm64 --target runtime -t bfci:arm64 .
+```
+
+In a supported Linux environment, `make` builds the compiler and `make test`
+checks interpreter, in-memory execution, generated executables, and target
+architecture selection.
 
 ## Usage
 

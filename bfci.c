@@ -20,19 +20,22 @@ typedef struct {
     char *code;
     char *file;
     char *outfile;
+    TargetArch target_arch;
+    bool has_target_arch;
 } Arguments;
 
 static struct option long_options[] = {
     { "interpret", no_argument, 0, 'i' },
     { "execute", no_argument, 0, 'x' },
     { "outfile", required_argument, 0, 'o' },
+    { "target-arch", required_argument, 0, 'a' },
     { "code", required_argument, 0, 'c' },
     { "help", no_argument, 0, 'h' },
     { 0 }
 };
 
 static void display_usage(char *name) {
-    fprintf(stderr, "Usage: %s [-ixo:] (-c <code> | <file>)\n", name);
+    fprintf(stderr, "Usage: %s [-ix] [-o <file> [-a <arch>]] (-c <code> | <file>)\n", name);
 }
 
 static void display_help(char *name) {
@@ -51,6 +54,7 @@ static void display_help(char *name) {
         "  -i, --interpret   run as an interpreter (default)\n"
         "  -x, --execute     compile and execute from memory\n"
         "  -o, --outfile=    compile and write to file\n"
+        "  -a, --target-arch=  target architecture for -o (x86_64 or aarch64)\n"
         "  -h, --help        display this message\n"
     );
 }
@@ -58,7 +62,7 @@ static void display_help(char *name) {
 static bool parse_args(int argc, char *argv[], Arguments *args) {
     int option_index = 0;
     int opt = 0;
-    while((opt = getopt_long(argc, argv, "ixo:c:h", long_options, &option_index)) != -1) {
+    while((opt = getopt_long(argc, argv, "ixo:a:c:h", long_options, &option_index)) != -1) {
         if(opt == 0) {
             opt = long_options[option_index].val;
         }
@@ -72,6 +76,13 @@ static bool parse_args(int argc, char *argv[], Arguments *args) {
             case 'o':
                 args->mode = COMPILE;
                 args->outfile = optarg;
+                break;
+            case 'a':
+                if(!parse_target_arch(optarg, &args->target_arch)) {
+                    fprintf(stderr, "Unsupported target architecture: %s\n", optarg);
+                    return false;
+                }
+                args->has_target_arch = true;
                 break;
             case 'c':
                 args->code = optarg;
@@ -92,11 +103,16 @@ static bool parse_args(int argc, char *argv[], Arguments *args) {
         return false;
     }
 
+    if(args->has_target_arch && args->mode != COMPILE) {
+        fprintf(stderr, "--target-arch can only be used with -o\n");
+        return false;
+    }
+
     return true;
 }
 
 int main(int argc, char *argv[]) {
-    Arguments args = { .mode = INTERPRET, .code = NULL, .file = NULL, .outfile = NULL };
+    Arguments args = { .mode = INTERPRET, .code = NULL, .file = NULL, .outfile = NULL, .has_target_arch = false };
     if(!parse_args(argc, argv, &args)) {
         return 1;
     }
@@ -105,7 +121,7 @@ int main(int argc, char *argv[]) {
     size_t i = 0;
     int depth = 0;
     if(args.code != NULL) {
-        program = parse(args.code, strlen(args.code), &i, &depth, args.mode == INTERPRET);
+        program = parse(args.code, strlen(args.code), &i, &depth);
     } else if(args.file != NULL) {
         FILE *fp = fopen(args.file, "r");
         if(fp == NULL) {
@@ -120,7 +136,7 @@ int main(int argc, char *argv[]) {
         fread(source, sizeof(char), size, fp);
         fclose(fp);
 
-        program = parse(source, size, &i, &depth, args.mode == INTERPRET);
+        program = parse(source, size, &i, &depth);
         free(source);
     } else {
         display_usage(argv[0]);
@@ -154,7 +170,7 @@ int main(int argc, char *argv[]) {
         VmCommand cmd = program.commands[j];
         printf("(%s %d %d %d)\n", OP_NAMES[cmd.op], (int8_t)cmd.value, (int16_t)cmd.shift, (int32_t)cmd.jump);
     }
-    printf("length: %ld; weight: %ld\n", program.length, program.weight);
+    printf("length: %ld\n", program.length);
 #endif
 
     switch(args.mode) {
@@ -162,7 +178,7 @@ int main(int argc, char *argv[]) {
             vm_run(program.commands);
             break;
         case EXECUTE: {
-            ByteCode bytecode = compile(program);
+            ByteCode bytecode = compile(program, native_arch());
             void *execmem = mmap(NULL, bytecode.length * sizeof(uint8_t), PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
             if(execmem == MAP_FAILED) {
                 bytecode_deinit(bytecode);
@@ -171,14 +187,16 @@ int main(int argc, char *argv[]) {
                 return 1;
             }
             memcpy(execmem, bytecode.ops, bytecode.length * sizeof(uint8_t));
+            __builtin___clear_cache(execmem, (char *)execmem + bytecode.length);
             ((void(*)(void))execmem)();
             munmap(execmem, bytecode.length * sizeof(uint8_t));
             bytecode_deinit(bytecode);
             break;
         }
         case COMPILE: {
-            ByteCode bytecode = compile(program);
-            if(!write_executable(bytecode, args.outfile)) {
+            TargetArch target = args.has_target_arch ? args.target_arch : native_arch();
+            ByteCode bytecode = compile(program, target);
+            if(!write_executable(bytecode, args.outfile, target)) {
                 bytecode_deinit(bytecode);
                 program_deinit(program);
                 perror(args.outfile);

@@ -6,19 +6,10 @@
 
 #include "program.h"
 
-#define bytecode_weight(command) (BYTECODE_WEIGHTS[command.op] + (command.shift != 0 ? 5 : 0))
-
-static const size_t BYTECODE_WEIGHTS[] = {
-    10, // OP_JRZ
-    9,  // OP_JRNZ
-    3,  // OP_ADD
-    3,  // OP_SET
-    2,  // OP_CPY
-    5,  // OP_MUL
-    6,  // OP_PUTC
-    6,  // OP_GETC
-    4,  // OP_END
-};
+typedef enum {
+    TARGET_X86_64,
+    TARGET_AARCH64
+} TargetArch;
 
 typedef struct {
     size_t length;
@@ -26,6 +17,9 @@ typedef struct {
     uint8_t *ops;
 } ByteCode;
 
-ByteCode compile(Program program);
+TargetArch native_arch(void);
+bool parse_target_arch(const char *name, TargetArch *target);
+void bytecode_append(ByteCode *bytecode, size_t length, const uint8_t *ops);
+ByteCode compile(Program program, TargetArch target);
 void bytecode_deinit(ByteCode bytecode);
-bool write_executable(ByteCode bytecode, char *path);
+bool write_executable(ByteCode bytecode, char *path, TargetArch target);

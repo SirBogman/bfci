@@ -62,7 +62,7 @@ static Program unroll(Program subprog, uint8_t mul) {
     return program;
 }
 
-Program parse(char *source, size_t srclen, size_t *i, int *depth, bool interpret) {
+Program parse(char *source, size_t srclen, size_t *i, int *depth) {
     Program program = program_init();
     uint16_t shift = 0;
     int16_t total_shift = 0;
@@ -108,7 +108,7 @@ Program parse(char *source, size_t srclen, size_t *i, int *depth, bool interpret
                     size_t j = *i;
                     (*i)++;
                     (*depth)++;
-                    Program subprog = parse(source, srclen, i, depth, interpret);
+                    Program subprog = parse(source, srclen, i, depth);
                     if(subprog.commands[subprog.length - 1].op == OP_END) {
                         *i = j;
                         program_append(&program, subprog.commands[subprog.length - 1]);
@@ -121,7 +121,7 @@ Program parse(char *source, size_t srclen, size_t *i, int *depth, bool interpret
                     VmCommand command = {
                         .op = OP_JRZ,
                         .shift = shift,
-                        .jump = interpret ? subprog.length : subprog.weight
+                        .jump = subprog.length
                     };
                     program_append(&program, command);
                     program_concat(&program, subprog);
@@ -142,7 +142,7 @@ Program parse(char *source, size_t srclen, size_t *i, int *depth, bool interpret
                     VmCommand command = {
                         .op = OP_JRNZ,
                         .shift = shift,
-                        .jump = -(interpret ? program.length : program.weight)
+                        .jump = -(int32_t)program.length
                     };
                     program_append(&program, command);
                 }
