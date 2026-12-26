@@ -1,5 +1,6 @@
 #pragma once
 
+#include <stdbool.h>
 #include <stdlib.h>
 
 #include "vm.h"
@@ -16,4 +17,4 @@ void program_deinit(Program program);
 
 void program_concat(Program *program, Program subprog);
 void program_append(Program *program, VmCommand command);
-void program_drop_first(Program *program);
+void program_drop_first_if_unreferenced(Program *program, bool interpret);

@@ -86,6 +86,10 @@ run_case "loop copy optimization" \
     '+++[->+<]>.' \
     '' \
     "$(printf '\003')"
+run_case "nested loop copy uses the current cell on each iteration" \
+    '>>+<<++[[->+<]>>[<<+++>>-]<<]>.' \
+    '' \
+    "$(printf '\005')"
 run_case "input and output" \
     ',.' \
     'Z' \
@@ -107,6 +111,17 @@ run_case "README hello world program" \
     '' \
     'Hello World!
 '
+
+cc=${CC:-cc}
+if "$cc" -Wall -Wextra -O3 -o "$tmpdir/test_program" \
+    tests/test_program.c src/program.c; then
+    if ! "$tmpdir/test_program"; then
+        failures=$((failures + 1))
+    fi
+else
+    printf 'FAIL could not build program unit tests\n' >&2
+    failures=$((failures + 1))
+fi
 
 if [ "$failures" -ne 0 ]; then
     printf 'FAIL %s test case(s)\n' "$failures"

@@ -32,10 +32,22 @@ void program_append(Program *program, VmCommand command) {
     program->weight += bytecode_weight(command);
 }
 
-void program_drop_first(Program *program) {
+void program_drop_first_if_unreferenced(Program *program, bool interpret) {
     if(program->length > 0) {
+        VmCommand first = program->commands[0];
+        int64_t offset = interpret ? 1 : (int64_t)bytecode_weight(first);
+        for(size_t i = 1; i < program->length; i++) {
+            VmCommand command = program->commands[i];
+            int64_t weight = interpret ? 1 : (int64_t)bytecode_weight(command);
+            if((command.op == OP_JRNZ && offset + command.jump == 0) ||
+               (command.op == OP_JRZ && offset + weight + command.jump == 0)) {
+                // A back edge must still execute the first test to refresh the cached cell value.
+                return;
+            }
+            offset += weight;
+        }
         program->length--;
-        program->weight -= bytecode_weight(program->commands[0]);
+        program->weight -= bytecode_weight(first);
         memmove(program->commands, &program->commands[1], program->length * sizeof(VmCommand));
     }
 }

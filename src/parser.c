@@ -116,7 +116,7 @@ Program parse(char *source, size_t srclen, size_t *i, int *depth, bool interpret
                         return program;
                     }
                     if(subprog.commands[0].shift == 0 && subprog.commands[0].op == OP_JRZ) {
-                        program_drop_first(&subprog);
+                        program_drop_first_if_unreferenced(&subprog, interpret);
                     }
                     VmCommand command = {
                         .op = OP_JRZ,

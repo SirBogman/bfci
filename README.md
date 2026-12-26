@@ -12,7 +12,9 @@ supported Linux host:
 ```
 sh tests/test.sh ./bfci
 ```
-The suite checks the interpreter, in-memory JIT, and generated executables.
+The suite checks the interpreter, in-memory JIT, and generated executables,
+including optimized copies in nested loops. It also checks that a leading loop
+test is only removed when no branch targets it.
 
 ### AddressSanitizer tape-bounds check
 This separate check requires a C compiler with AddressSanitizer support. It
