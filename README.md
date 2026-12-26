@@ -23,12 +23,19 @@ On Apple Silicon, the ARM64 container runs natively and the AMD64 container
 uses emulation. The multi-stage Dockerfile also provides a small runtime image:
 
 ```
-docker build --platform linux/arm64 --target runtime -t bfci:arm64 .
+docker build --platform linux/amd64 --target runtime -t bfci:runtime-amd64 .
+docker build --platform linux/arm64 --target runtime -t bfci:runtime-arm64 .
 ```
 
 In a supported Linux environment, `make` builds the compiler and `make test`
 checks interpreter, in-memory execution, generated executables, and target
 architecture selection.
+
+## Performance benchmark
+
+See [benchmarks/README.md](benchmarks/README.md) for the CPU-bound benchmark
+and commands to compare native ARM64 code, emulated AMD64 code, and the ARM64
+interpreter.
 
 ## Usage
 

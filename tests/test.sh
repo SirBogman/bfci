@@ -7,13 +7,11 @@ trap 'rm -rf "$tmpdir"' EXIT HUP INT TERM
 
 case "$(uname -m)" in
     x86_64|amd64)
-        native_arch=x86_64
         native_machine="Advanced Micro Devices X86-64"
         foreign_arch=aarch64
         foreign_machine=AArch64
         ;;
     aarch64|arm64)
-        native_arch=aarch64
         native_machine=AArch64
         foreign_arch=x86_64
         foreign_machine="Advanced Micro Devices X86-64"
