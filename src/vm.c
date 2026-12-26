@@ -22,7 +22,7 @@ void vm_run(VmCommand *commands) {
 
     uint8_t base = 0;
     register uint16_t pointer = 0;
-    uint8_t tape[UINT16_MAX] = { 0 };
+    uint8_t tape[UINT16_MAX + 1] = { 0 };
 
     VmCommand command = *commands;
 
